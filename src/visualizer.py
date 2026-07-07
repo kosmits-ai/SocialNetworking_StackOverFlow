@@ -83,3 +83,50 @@ def plot_graph_evolution(stats, dates):
     plt.savefig('results/graph_evolution.png', dpi=150)
     plt.close()
     print("Saved: results/graph_evolution.png")
+
+def plot_consecutive_periods_volumes(results, dates):
+    """
+    Plots |V*|, |E*_train|, |E*_test| as functions
+    of consecutive period pairs.
+    Required by Part II Question 1.
+
+    Parameters:
+        results : output of compute_all_similarities()
+        dates   : list of N+1 readable date strings
+    """
+    x_labels = [
+    f"({dates[i]},\n{dates[i+1]})" 
+    for i in range(len(results))
+    ]
+    x = range(len(results))
+
+    v_star_sizes = [r['V_star_size'] for r in results]
+    e_train_sizes = [r['E_train_size'] for r in results]
+    e_test_sizes = [r['E_test_size'] for r in results]
+    fig, (ax1, ax2) = plt.subplots(2, 1, figsize=(12, 8))
+
+    # Plot 1: persistent nodes evolution
+    ax1.plot(x, v_star_sizes, marker='o',
+             color='steelblue', linewidth=2)
+    ax1.set_title('Number of common Nodes |V*| per Period Pair')
+    ax1.set_ylabel('|V*|')
+    ax1.set_xticks(x)
+    ax1.set_xticklabels(x_labels, rotation=45, ha='right')
+    ax1.grid(True, alpha=0.3)
+
+    # Plot 2: restricted edges evolution
+    ax2.plot(x, e_train_sizes, marker='o',
+             color='coral', linewidth=2, label='E* train (Tj)')
+    ax2.plot(x, e_test_sizes,  marker='s',
+             color='green', linewidth=2, label='E* test (Tj+1)')
+    ax2.set_title('Restricted Edges |E*| per Period Pair')
+    ax2.set_ylabel('|E*|')
+    ax2.set_xticks(x)
+    ax2.set_xticklabels(x_labels, rotation=45, ha='right')
+    ax2.legend()
+    ax2.grid(True, alpha=0.3)
+
+    plt.tight_layout()
+    plt.savefig('results/part2_volumes.png', dpi=150)
+    plt.close()
+    print("Saved: results/part2_volumes.png")
