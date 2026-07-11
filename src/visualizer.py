@@ -1,7 +1,7 @@
 import matplotlib.pyplot as plt
 import numpy as np
 
-def plot_centrality_histograms(all_centralities , dates, measure_name):
+def plot_centrality_histograms(all_centralities , dates, measure_name, log_yscale=False):
     """
     Creates one figure with N subplots (one per time period)
     showing the histogram of a specific centrality measure.
@@ -11,6 +11,13 @@ def plot_centrality_histograms(all_centralities , dates, measure_name):
         dates            : list of N+1 readable date strings
         measure_name     : str → 'degree', 'closeness', 'betweenness', 
                                  'eigenvector', 'katz'
+        log_yscale       :  used for measures with a huge spike
+                            near 0 and a long, otherwise-invisible tail
+                            (degree, eigenvector, betweenness, katz).
+                            Leave False for measures with a normal,
+                            spread-out distribution (closeness), where a
+                            log scale wouldn't help and could distort
+                            how the bump reads.
     """
     N = len(all_centralities)
     cols = 5
@@ -24,7 +31,11 @@ def plot_centrality_histograms(all_centralities , dates, measure_name):
         axes[i].hist(scores, bins=50, density=True, color='steelblue', edgecolor = 'white')
         axes[i].set_title(f"Period {i+1}\n{dates[i]}", fontsize=9)
         axes[i].set_xlabel('Score')
-        axes[i].set_ylabel('Relative Frequency')
+        if log_yscale:
+            axes[i].set_yscale('log')
+            axes[i].set_ylabel('Relative Frequency (log scale)')
+        else:
+            axes[i].set_ylabel('Relative Frequency')
 
     # Hide unused subplots if N not divisible by cols
     for j in range(N, len(axes)):
@@ -47,9 +58,17 @@ def plot_all_histograms(all_centralities, dates):
         dates            : list of N+1 readable date strings
     """
     measure_names = ['degree', 'closeness', 'betweenness', 'eigenvector', 'katz']
+    # degree/eigenvector/betweenness/katz are heavily right-skewed (huge
+    # spike near 0, long thin tail) - log y-scale makes the tail visible.
+    # closeness is a normal, spread-out bump, not skewed this way - leave
+    # it on a linear scale.
+    log_scale_measures = {'degree', 'eigenvector', 'betweenness', 'katz'}
 
     for measure in measure_names:
-        plot_centrality_histograms(all_centralities, dates, measure)
+        plot_centrality_histograms(
+            all_centralities, dates, measure,
+            log_yscale=(measure in log_scale_measures)
+        )
 
 def plot_graph_evolution(stats, dates):
     '''

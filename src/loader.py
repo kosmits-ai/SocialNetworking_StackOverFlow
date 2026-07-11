@@ -5,6 +5,7 @@ def load_and_split_data(filepath, N):
     edges = []
 
     #Load all edges of the dataset
+    #dataset is in the shape of (SOURCE, DEST, TIMESTAMP)
     with open(filepath, 'r') as file:
         for line in file:
             parts = line.strip().split()
@@ -28,6 +29,7 @@ def load_and_split_data(filepath, N):
 
     #Assign each data point to the correct period cluster
     for source, target, timestamp in edges:
+        #ignore self-loops
         if source == target:
             continue
         
