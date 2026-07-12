@@ -59,7 +59,7 @@ if __name__ == "__main__":
     print("Part II completed.")
     print_similarity_summary(similarity_results, dates=dates)
 
-    with gzip.open('results/part2_similarity_results.pkl', 'wb') as f:
+    with gzip.open('results/part2_similarity_results.pkl.gz', 'wb') as f:
         pickle.dump({
             'similarity_results': similarity_results,
             'dates': dates,
@@ -68,4 +68,4 @@ if __name__ == "__main__":
             'NEGATIVE_RATIO': NEGATIVE_RATIO,
             'seed': 42,
         }, f, protocol=pickle.HIGHEST_PROTOCOL)
-    print("Saved: results/part2_similarity_results.pkl")
+    print("Saved: results/part2_similarity_results.pkl.gz")

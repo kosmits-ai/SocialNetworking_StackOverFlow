@@ -77,7 +77,7 @@ def _sample_negatives_with_distances(G, V_star, existing_edges, n_negative_sampl
         graph_distance : dict {(u, v): -distance} for those pairs
     """
     rng = random.Random(seed)
-    V_list = list(V_star)
+    V_list = sorted(V_star)
     nV = len(V_list)
 
     if n_sources is None:
@@ -116,9 +116,52 @@ def _sample_negatives_with_distances(G, V_star, existing_edges, n_negative_sampl
 
     return negatives, graph_distance
 
-
+def _sample_uniform_negatives(V_list, existing_edges, n_target, seed=42):
+    """
+    Draws n_target non-edge pairs uniformly at random from V* x V*.
+ 
+    Unlike the anchor-BFS harvester above, this samples pairs without any
+    reachability constraint, so unreachable pairs can be
+    drawn just like any other. That is exactly what makes the resulting
+    negatives a representative sample of the true non-edge population
+ 
+     compute distances via _distances_for_fixed_pairs in get_candidate_pairs
+ 
+    Parameters:
+        V_list         : list of persistent nodes (V*)
+        existing_edges : set of (u,v) pairs to reject (positives + any
+                         negatives already chosen)
+        n_target       : how many uniform negatives to return
+        seed           : RNG seed
+ 
+    Returns:
+        negatives : set of (u, v) uniformly-sampled non-edge pairs, u < v
+    """
+    rng = random.Random(seed)
+    V_list = sorted(V_list)          # stable order -> reproducible draws
+    nV = len(V_list)
+ 
+    negatives = set()
+    if nV < 2 or n_target <= 0:
+        return negatives
+ 
+   
+    while len(negatives) < n_target:
+        u = V_list[rng.randrange(nV)]
+        v = V_list[rng.randrange(nV)]
+        if u == v:
+            continue
+        pair = (min(u, v), max(u, v))
+        if pair in existing_edges or pair in negatives:
+            continue
+        negatives.add(pair)
+ 
+    return negatives
+ 
+ 
 def get_candidate_pairs(G, V_star, E_star_train, E_star_test,
-                         negative_ratio=5, n_negative_samples=None, seed=42):
+                         negative_ratio=5, n_negative_samples=None, seed=42,
+                         uniform_fraction=0.3, max_uniform_exact=10000):
     """
     Builds a candidate pool via negative sampling, instead of
     enumerating combinations(V_star, 2) - O(|V*|^2), billions to trillions
@@ -149,6 +192,11 @@ def get_candidate_pairs(G, V_star, E_star_train, E_star_test,
                                when n_negative_samples is None)
         n_negative_samples  : absolute number of negative pairs to sample;
                                overrides negative_ratio if given
+        uniform_fraction    : share of the negative budget drawn uniformly at
+                               random from V* x V* (representative, with exact
+                               distances) instead of via anchor BFS
+        max_uniform_exact   : hard cap on the uniform slice, since each uniform
+                               pair costs one exact shortest-path search
         seed                : RNG seed
  
     Returns:
@@ -194,7 +242,7 @@ def get_candidate_pairs(G, V_star, E_star_train, E_star_test,
     graph_distance = {}
  
     # 1. training-edges are already edges in G
-
+ 
     for pair in train_set:
         graph_distance[pair] = -1
  
@@ -202,12 +250,28 @@ def get_candidate_pairs(G, V_star, E_star_train, E_star_test,
     test_only = test_set - train_set
     graph_distance.update(_distances_for_fixed_pairs(G, test_only))
  
-    # 3. negative pairs, sampled + distanced together via anchor BFS
-    existing_edges =  positives
-    negatives, neg_distances = _sample_negatives_with_distances(
-        G, V_star, existing_edges, n_negative_samples, seed=seed
+    # 3. negative pairs. The anchor-BFS sampling is cheap but only samples
+    #    reachable pairs, all coming from  ~300 anchor nodes, so
+    #    it is not a uniform sample of non-edges. To restore representativeness we first draw a
+    #    bounded slice uniformly at random from V* x V* and score its exact
+    #    graph distance (-inf when unreachable), then let the cheap harvester
+    #    fill the remaining list.
+    #
+    #    each uniform pair costs one exact shortest-path search
+    n_uniform = min(int(uniform_fraction * n_negative_samples), max_uniform_exact)
+    uniform_negatives = _sample_uniform_negatives(
+        V_list, positives, n_uniform, seed=seed
+    )
+    graph_distance.update(_distances_for_fixed_pairs(G, uniform_negatives))
+ 
+    n_anchor = max(n_negative_samples - len(uniform_negatives), 0)
+    existing_edges = positives | uniform_negatives
+    anchor_negatives, neg_distances = _sample_negatives_with_distances(
+        G, V_star, existing_edges, n_anchor, seed=seed
     )
     graph_distance.update(neg_distances)
+ 
+    negatives = uniform_negatives | anchor_negatives
  
     pairs = positives | negatives
     is_positive = {p: (p in positives) for p in pairs}
@@ -218,6 +282,7 @@ def get_candidate_pairs(G, V_star, E_star_train, E_star_test,
     is_test_positive = {p: (p in test_set) for p in pairs}
  
     return pairs, is_positive, is_train_positive, is_test_positive, graph_distance, n_possible_pairs
+    
  
  
 def compute_similarity_scores(G_j_restricted, pairs, graph_distance):
