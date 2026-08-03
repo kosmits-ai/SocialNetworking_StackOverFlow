@@ -4,7 +4,12 @@ __pycache__/
 .DS_Store
 .venv/
 venv/
-data/
 results/
-sx-stackoverflow.txt
-sx-stackoverflow.txt.gz
+data/sx-stackoverflow.txt.gz
+/sx-stackoverflow.txt
+
+.venv/
+venv/
+__pycache__/
+*.pyc
+.ipynb_checkpoints/
