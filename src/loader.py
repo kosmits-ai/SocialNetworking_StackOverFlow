@@ -1,7 +1,8 @@
 from datetime import datetime
+import networkx as nx
 
 
-def load_and_split_data(filepath, N):
+def load_and_split_data(filepath, N, sample_fraction=1.0, seed=42):
     edges = []
 
     #Load all edges of the dataset
@@ -13,6 +14,16 @@ def load_and_split_data(filepath, N):
             dest = int(parts[1])
             timestamp = int(parts[2])
             edges.append((source, dest, timestamp))
+
+    # Select nodes active in the last sample_fraction of the timeline, then keep their LCC.
+    if sample_fraction < 1.0:
+        tmax_full = max(e[2] for e in edges)
+        tmin_full = min(e[2] for e in edges)
+        t_cutoff = tmax_full - (tmax_full - tmin_full) * sample_fraction
+        recent_edges = [(s, d) for s, d, t in edges if t >= t_cutoff]
+        G_recent = nx.Graph(recent_edges)
+        lcc_nodes = max(nx.connected_components(G_recent), key=len)
+        edges = [e for e in edges if e[0] in lcc_nodes and e[1] in lcc_nodes]
 
     #Find min and max timestamp
     tmin = min(e[2] for e in edges)

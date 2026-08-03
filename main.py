@@ -10,21 +10,24 @@ import gzip
 DATA_PATH = 'data/sx-stackoverflow.txt'
 N = 20
 
+# Fraction of edges to keep at load time (1.0 = full dataset, 0.25 = 25%).
+# Reduces graph sizes uniformly across all periods.
+SAMPLE_FRACTION = 0.25
 
 # How many source nodes to sample for closeness/betweenness centrality.
 # Larger = more accurate distribution estimate, but linearly more BFS cost.
 K_SAMPLE = 2000
 
 # How many negative (non-edge) pairs to sample per real edge for the
-# similarity/link-prediction step. Larger = more thorough Part III
-# training/eval, but more computational heavy. So with RATIO = 5 we take negative_edges (non-existed) = 5 * len(positive_edges)
-NEGATIVE_RATIO = 5
+# similarity/link-prediction step. With NEGATIVE_RATIO = 2, we sample
+# approximately 2 negative pairs per positive pair.
+NEGATIVE_RATIO = 2
 
 if __name__ == "__main__":
     os.makedirs('results', exist_ok=True)
 
     print("Loading and splitting data...")
-    subsets, boundaries = load_and_split_data(DATA_PATH, N)
+    subsets, boundaries = load_and_split_data(DATA_PATH, N, sample_fraction=SAMPLE_FRACTION)
 
     dates = get_readable_dates(boundaries)
     print(f"Time range: {dates[0]} -> {dates[-1]}")
@@ -49,6 +52,7 @@ if __name__ == "__main__":
             'boundaries': boundaries,
             'N': N,
             'K_SAMPLE': K_SAMPLE,
+            'SAMPLE_FRACTION': SAMPLE_FRACTION,
         }, f, protocol=pickle.HIGHEST_PROTOCOL)
     print("Saved: results/part1_centralities.pkl")
 
@@ -66,6 +70,7 @@ if __name__ == "__main__":
             'boundaries': boundaries,
             'N': N,
             'NEGATIVE_RATIO': NEGATIVE_RATIO,
+            'SAMPLE_FRACTION': SAMPLE_FRACTION,
             'seed': 42,
         }, f, protocol=pickle.HIGHEST_PROTOCOL)
     print("Saved: results/part2_similarity_results.pkl.gz")

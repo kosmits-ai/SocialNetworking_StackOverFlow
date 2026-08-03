@@ -4,3 +4,7 @@ __pycache__/
 .DS_Store
 .venv/
 venv/
+data/
+results/
+sx-stackoverflow.txt
+sx-stackoverflow.txt.gz

@@ -94,7 +94,7 @@ def _sample_negatives_with_distances(G, V_star, existing_edges, n_negative_sampl
 
     # We calculate for a sampled set of nodes (anchors) all the distances for their reachable nodes and then we keep a random sample of those.
     # Even though searching for the reachable distances is the expensive part, sampling and keeping some of them reduces the computational costs later. 
-    while len(negatives) < n_negative_samples and remaining_pool and used_anchors < nV:
+    while len(negatives) < n_negative_samples and remaining_pool and used_anchors < n_sources:
         a = remaining_pool.pop()
         used_anchors += 1
         if len(negatives) >= n_negative_samples:
